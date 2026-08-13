@@ -1,20 +1,20 @@
 # SkillScan
 
-> **SkillScan doesn't tell you whether a skill is safe.
-> It shows you what it does, in language you understand, before you install it.**
+**SkillScan doesn't tell you whether a skill is safe.
+It shows you what it does, in language you understand, before you install it.**
 
 A skill is a folder with a `SKILL.md` plus scripts that an AI assistant loads into its context and may execute. SkillScan takes that folder (or a `.zip` / `.skill` archive, or a container of several skills) and produces a plain-language breakdown: which files it reads, which commands it runs, which network destinations it contacts, which dependencies it installs, whether it includes obfuscated content, and whether the text tries to manipulate the assistant.
 
 Underneath is a layered static analysis engine: Python AST inspection, source→sink taint tracking, dependency typosquat detection, deterministic hash reputation, capability-manifest verification, and an optional LLM semantic review. On top of it sits a presentation layer that turns raw findings into something readable — grouped into seven categories, each with a one-line description and a severity icon, plus a short narrative summarising the combination ("reads your SSH key AND sends data to an anonymous webhook — classic exfiltration"). The raw rule IDs, severities, and scores stay available behind `--format=technical`, and `--format=json` is schema-stable for tooling.
 
-> **Status: experimental.** SkillScan is a heuristic static analyzer. It is not a replacement for code review — see [Limitations](#limitations) below for an honest accounting of what each layer does and doesn't catch.
+**Status: experimental.** SkillScan is a heuristic static analyzer. It is not a replacement for code review — see [Limitations](#limitations) below for an honest accounting of what each layer does and doesn't catch.
 
-> **Scope of deep analysis**
->
-> Structural analysis (AST + taint) is Python-only. JavaScript, TypeScript,
-> shell and other languages are covered by regex-based pattern matching
-> (Layer 1). Structural support for shell is planned for v0.3 and for
-> JS/TS for v0.4 — see [ROADMAP.md](ROADMAP.md).
+**Scope of deep analysis**
+
+Structural analysis (AST + taint) is Python-only. JavaScript, TypeScript,
+shell and other languages are covered by regex-based pattern matching
+(Layer 1). Structural support for shell is planned for v0.3 and for
+JS/TS for v0.4 — see [ROADMAP.md](ROADMAP.md).
 
 ---
 
