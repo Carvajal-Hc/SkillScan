@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="referrer" content="no-referrer" />
+<title>SkillScan</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #161a22;
+    --panel-2: #1d222c;
+    --border: #2a313d;
+    --text: #e6e8eb;
+    --muted: #8b95a7;
+    --accent: #7aa2f7;
+    --critical: #f06d6d;
+    --high: #f59e6b;
+    --medium: #e0c46c;
+    --low: #6db1f5;
+    --info: #8b95a7;
+    --clean: #7ad19b;
+    --review: #e0c46c;
+    --high-risk: #f06d6d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 24px 80px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: -0.01em; }
+  h1 small { font-weight: 400; color: var(--muted); font-size: 14px; margin-left: 8px; }
+  .tagline { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
+  .privacy {
+    margin: 16px 0 24px; padding: 12px 16px; border: 1px solid var(--border);
+    border-left: 3px solid var(--accent); border-radius: 6px; background: var(--panel);
+    color: var(--muted); font-size: 13px;
+  }
+  .privacy b { color: var(--text); }
+  .drop {
+    border: 2px dashed var(--border); border-radius: 10px; padding: 36px 20px;
+    text-align: center; background: var(--panel); transition: border-color .15s, background .15s;
+    cursor: pointer;
+  }
+  .drop.dragover { border-color: var(--accent); background: var(--panel-2); }
+  .drop .hint { color: var(--muted); margin-top: 8px; font-size: 13px; }
+  .picker-row { display: flex; gap: 12px; margin-top: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px;
+    font-family: inherit;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); color: #0a0c10; border-color: var(--accent); font-weight: 600; }
+  .selected {
+    margin-top: 12px; padding: 10px 14px; background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 6px; font-size: 13px;
+    color: var(--muted); display: none;
+  }
+  .selected.show { display: block; }
+  .selected b { color: var(--text); }
+  .actions { display: flex; gap: 12px; justify-content: center; margin-top: 16px; }
+
+  /* Human-format report */
+  .human-card {
+    margin-top: 28px; padding: 22px 26px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--panel);
+  }
+  .human-card .skill-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .human-card .skill-path {
+    font-family: ui-monospace, SF Mono, Menlo, monospace; font-size: 12px;
+    color: var(--muted); margin-bottom: 16px; word-break: break-all;
+  }
+  .narrative {
+    padding: 14px 16px; background: var(--panel-2); border-radius: 8px;
+    border-left: 3px solid var(--accent); font-size: 15px; line-height: 1.55;
+    margin-bottom: 22px;
+  }
+  .narrative.is-clean { border-left-color: var(--clean); }
+  .narrative.is-review { border-left-color: var(--review); }
+  .narrative.is-high_risk { border-left-color: var(--high-risk); }
+  .verdict-line { display: flex; gap: 12px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .verdict-line .v-label {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+  }
+  .v-label.clean { background: rgba(122, 209, 155, 0.15); color: var(--clean); }
+  .v-label.review { background: rgba(224, 196, 108, 0.15); color: var(--review); }
+  .v-label.high_risk { background: rgba(240, 109, 109, 0.18); color: var(--high-risk); }
+
+  .category-card {
+    margin-top: 12px; padding: 14px 16px; border: 1px solid var(--border);
+    border-radius: 8px; background: var(--bg);
+  }
+  .category-card h3 {
+    margin: 0 0 10px; font-size: 14px; display: flex; align-items: center; gap: 8px;
+  }
+  .category-card h3 .cat-icon { font-size: 18px; }
+  .category-card h3 .cat-count { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .category-card .cat-intro {
+    margin: -4px 0 10px; color: var(--muted); font-size: 12.5px; line-height: 1.45;
+  }
+  .category-card .cat-explainer { margin: 0 0 12px; }
+  .category-card .cat-explainer > summary {
+    cursor: pointer; color: var(--accent); font-size: 12.5px; font-weight: 500;
+    list-style: none; display: inline-flex; align-items: center; gap: 6px;
+    user-select: none;
+  }
+  .category-card .cat-explainer > summary::-webkit-details-marker { display: none; }
+  .category-card .cat-explainer > summary::before { content: "▸"; font-size: 10px; }
+  .category-card .cat-explainer[open] > summary::before { content: "▾"; }
+  .category-card .cat-explainer .explainer-body {
+    margin-top: 8px; padding: 10px 12px; border-left: 2px solid var(--accent);
+    background: var(--panel); border-radius: 0 6px 6px 0;
+    color: var(--text); font-size: 12.5px; line-height: 1.55;
+  }
+  .category-card .cat-explainer .explainer-check {
+    margin-top: 6px; color: var(--muted);
+  }
+  .category-card .cat-explainer .explainer-check b { color: var(--text); }
+  .observation {
+    display: grid; grid-template-columns: 24px 1fr auto; gap: 8px;
+    align-items: baseline; padding: 6px 0; border-top: 1px solid var(--border);
+  }
+  .observation:first-of-type { border-top: none; }
+  .observation .sev-icon { font-size: 14px; line-height: 1.2; }
+  .observation.sev-critical .sev-icon,
+  .observation.sev-high .sev-icon { color: var(--critical); }
+  .observation.sev-medium .sev-icon { color: var(--medium); }
+  .observation.sev-low .sev-icon,
+  .observation.sev-info .sev-icon { color: var(--clean); }
+  .observation.sev-critical .desc,
+  .observation.sev-high .desc { color: var(--text); font-weight: 500; }
+  .observation .loc {
+    font-family: ui-monospace, SF Mono, Menlo, monospace; font-size: 11px;
+    color: var(--muted); white-space: nowrap;
+  }
+  .observation .rule-id {
+    font-family: ui-monospace, SF Mono, Menlo, monospace; font-size: 10px;
+    color: var(--muted); margin-top: 2px;
+  }
+
+  .toggle-tech {
+    margin-top: 22px; padding: 12px 14px; border: 1px dashed var(--border);
+    border-radius: 8px; cursor: pointer; color: var(--muted); font-size: 13px;
+  }
+  .toggle-tech:hover { border-color: var(--accent); color: var(--text); }
+  .toggle-tech::before { content: "▸ "; }
+  .toggle-tech[open]::before { content: "▾ "; }
+
+  .tech-section {
+    margin-top: 0; padding: 0 0 4px;
+    border-radius: 0;
+  }
+  .tech-section summary { list-style: none; }
+  .tech-section summary::-webkit-details-marker { display: none; }
+  .tech-body { margin-top: 12px; }
+
+  .counts { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .chip {
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--panel);
+  }
+  .chip.zero { opacity: 0.4; }
+  .chip.critical { color: var(--critical); border-color: var(--critical); }
+  .chip.high     { color: var(--high);     border-color: var(--high); }
+  .chip.medium   { color: var(--medium);   border-color: var(--medium); }
+  .chip.low      { color: var(--low);      border-color: var(--low); }
+  .chip.info     { color: var(--info);     }
+  .sev-group { margin-top: 22px; }
+  .sev-group h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em;
+    margin: 0 0 10px; padding-bottom: 4px; border-bottom: 1px solid var(--border);
+  }
+  .sev-group.critical h2 { color: var(--critical); }
+  .sev-group.high     h2 { color: var(--high); }
+  .sev-group.medium   h2 { color: var(--medium); }
+  .sev-group.low      h2 { color: var(--low); }
+  .sev-group.info     h2 { color: var(--info); }
+  .finding {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 16px; margin-bottom: 10px;
+  }
+  .finding header { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .finding .rule-id { font-family: ui-monospace, SF Mono, Menlo, monospace; font-size: 12px;
+    color: var(--muted); padding: 2px 6px; background: var(--panel-2); border-radius: 4px; }
+  .finding .name { font-weight: 600; }
+  .finding .layer { font-size: 11px; color: var(--muted); }
+  .finding .loc {
+    margin-top: 8px; font-family: ui-monospace, SF Mono, Menlo, monospace; font-size: 12px;
+    color: var(--muted);
+  }
+  .finding pre {
+    margin: 8px 0 6px; padding: 8px 12px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; overflow-x: auto; font-size: 12.5px; line-height: 1.45;
+    font-family: ui-monospace, SF Mono, Menlo, monospace;
+  }
+  .finding .why  { color: var(--text);  font-size: 13px; margin-top: 6px; }
+  .finding .fix  { color: var(--clean); font-size: 13px; margin-top: 4px; }
+  .finding .fix::before { content: "→ "; }
+  .empty {
+    margin-top: 22px; padding: 18px; text-align: center; color: var(--clean);
+    background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+  }
+  .error {
+    margin-top: 28px; padding: 16px 20px; color: var(--critical);
+    background: rgba(240, 109, 109, 0.08); border: 1px solid var(--critical); border-radius: 8px;
+  }
+  .footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: center; }
+  .disclaimer {
+    margin-top: 24px; padding: 12px 16px; border: 1px dashed var(--border);
+    border-radius: 6px; color: var(--muted); font-size: 12px;
+  }
+  .spinner {
+    display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite;
+    margin-right: 8px; vertical-align: -2px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  input[type="file"] { display: none; }
+
+  /* Multi-skill summary + collapsibles */
+  .summary-table {
+    margin-top: 16px; width: 100%; border-collapse: collapse;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    overflow: hidden;
+  }
+  .summary-table th, .summary-table td {
+    padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .summary-table th {
+    background: var(--panel-2); color: var(--muted); font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.05em; font-size: 11px;
+  }
+  .summary-table tbody tr:last-child td { border-bottom: none; }
+  .summary-table tbody tr { cursor: pointer; transition: background .15s; }
+  .summary-table tbody tr:hover { background: var(--panel-2); }
+  .summary-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  details.skill-section {
+    margin-top: 14px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0;
+  }
+  details.skill-section[open] { padding-bottom: 8px; }
+  details.skill-section > summary {
+    list-style: none; cursor: pointer; padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  details.skill-section > summary::-webkit-details-marker { display: none; }
+  details.skill-section > summary::before {
+    content: "▸"; color: var(--muted); transition: transform .15s;
+    display: inline-block; width: 12px;
+  }
+  details.skill-section[open] > summary::before { transform: rotate(90deg); }
+  details.skill-section > summary .skill-name { font-weight: 700; }
+  details.skill-section > summary .skill-path-inline {
+    color: var(--muted); font-family: ui-monospace, SF Mono, Menlo, monospace;
+    font-size: 12px;
+  }
+  details.skill-section > summary .skill-meta { color: var(--muted); font-size: 12px; margin-left: auto; }
+  .skill-body { padding: 0 16px 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SkillScan <small>a disassembler for AI assistant skills</small></h1>
+  <p class="tagline">It doesn't tell you whether a skill is safe. It shows you what it does, in language you understand, before you install it.</p>
+
+  <div class="privacy">
+    <b>Local-only.</b> Your files are processed by the SkillScan server running on your
+    machine (127.0.0.1). Nothing is uploaded over the network. Uploaded files are written
+    to a temporary directory and deleted as soon as the scan completes.
+    <b>Skill code is never executed</b> — only inspected by the analyzers.
+  </div>
+
+  <div id="drop" class="drop" tabindex="0">
+    <div><b>Drop a .skill, .zip or folder here</b></div>
+    <div class="hint">also accepts containers with several skills inside (an "awesome list" archive, or a folder of sibling skill folders)</div>
+    <div class="picker-row">
+      <button class="btn" id="pick-folder" type="button">Choose folder…</button>
+      <button class="btn" id="pick-zip" type="button">Choose .zip / .skill…</button>
+    </div>
+    <input type="file" id="input-folder" webkitdirectory directory multiple />
+    <input type="file" id="input-zip" accept=".zip,.skill,application/zip" />
+  </div>
+
+  <div id="selected" class="selected"></div>
+
+  <div class="actions">
+    <button class="btn primary" id="scan-btn" type="button" disabled>Scan</button>
+    <button class="btn" id="reset-btn" type="button">Reset</button>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="footer">
+    SkillScan runs entirely on your machine. <span id="version"></span>
+  </div>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const SEVERITY_ORDER = ["critical", "high", "medium", "low", "info"];
+  const SEVERITY_LABEL = {
+    critical: "Critical",
+    high: "High",
+    medium: "Medium",
+    low: "Low",
+    info: "Info",
+  };
+  const VERDICT_LABEL = {
+    clean: "CLEAN",
+    review: "REVIEW",
+    high_risk: "HIGH RISK",
+  };
+  // Fallback for older /api/scan responses that didn't include a `human` block.
+  const FALLBACK_CATEGORY_ORDER = [
+    "reads_files", "executes", "network", "installs_deps",
+    "obfuscation", "prompt_injection", "other",
+  ];
+  const FALLBACK_CATEGORY_LABELS = {
+    reads_files: "Reads files",
+    executes: "Executes commands",
+    network: "Sends data over the network",
+    installs_deps: "Installs dependencies",
+    obfuscation: "Obfuscated content",
+    prompt_injection: "Tries to manipulate your AI",
+    other: "Other",
+  };
+  const FALLBACK_CATEGORY_ICONS = {
+    reads_files: "📁",
+    executes: "⚡",
+    network: "🌐",
+    installs_deps: "📦",
+    obfuscation: "🫥",
+    prompt_injection: "🧠",
+    other: "•",
+  };
+  const FALLBACK_CATEGORY_INTROS = {};
+  const FALLBACK_CATEGORY_EXPLAINERS = {};
+
+  const $ = (sel) => document.querySelector(sel);
+  const drop = $("#drop");
+  const inputFolder = $("#input-folder");
+  const inputZip = $("#input-zip");
+  const scanBtn = $("#scan-btn");
+  const resetBtn = $("#reset-btn");
+  const selectedEl = $("#selected");
+  const resultsEl = $("#results");
+
+  let selection = null;
+
+  function isArchiveName(name) {
+    const lower = String(name || "").toLowerCase();
+    return lower.endsWith(".zip") || lower.endsWith(".skill");
+  }
+
+  function setSelection(s) {
+    selection = s;
+    if (!s) {
+      selectedEl.classList.remove("show");
+      selectedEl.innerHTML = "";
+      scanBtn.disabled = true;
+      return;
+    }
+    selectedEl.classList.add("show");
+    const fileCount = s.files.length;
+    const kindLabel = s.kind === "archive" ? "Archive" : "Folder";
+    selectedEl.innerHTML =
+      "<b>" + kindLabel + ":</b> " +
+      escapeHtml(s.label) +
+      " <span style='color:var(--muted)'>(" + fileCount + " file" + (fileCount === 1 ? "" : "s") + ")</span>";
+    scanBtn.disabled = false;
+  }
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  // --- File pickers ---
+  $("#pick-folder").addEventListener("click", () => inputFolder.click());
+  $("#pick-zip").addEventListener("click", () => inputZip.click());
+
+  inputFolder.addEventListener("change", () => {
+    const files = Array.from(inputFolder.files || []);
+    if (!files.length) return;
+    const first = files[0];
+    const root = (first.webkitRelativePath || first.name).split("/")[0] || "skill";
+    setSelection({ kind: "folder", files, label: root });
+  });
+
+  inputZip.addEventListener("change", () => {
+    const files = Array.from(inputZip.files || []);
+    if (!files.length) return;
+    setSelection({ kind: "archive", files: [files[0]], label: files[0].name });
+  });
+
+  // --- Drag and drop ---
+  ["dragenter", "dragover"].forEach((ev) =>
+    drop.addEventListener(ev, (e) => {
+      e.preventDefault();
+      drop.classList.add("dragover");
+    })
+  );
+  ["dragleave", "drop"].forEach((ev) =>
+    drop.addEventListener(ev, (e) => {
+      e.preventDefault();
+      if (ev === "dragleave" && e.target !== drop) return;
+      drop.classList.remove("dragover");
+    })
+  );
+  drop.addEventListener("click", (e) => {
+    if (e.target === drop || e.target.classList.contains("hint")) {
+      inputFolder.click();
+    }
+  });
+  drop.addEventListener("drop", async (e) => {
+    e.preventDefault();
+    const dt = e.dataTransfer;
+    if (!dt) return;
+    const items = dt.items ? Array.from(dt.items) : [];
+    const entries = items
+      .map((it) => (it.webkitGetAsEntry ? it.webkitGetAsEntry() : null))
+      .filter(Boolean);
+
+    if (entries.length === 1 && entries[0].isFile && isArchiveName(entries[0].name)) {
+      const f = await fileFromEntry(entries[0]);
+      setSelection({ kind: "archive", files: [f], label: f.name });
+      return;
+    }
+
+    const all = [];
+    for (const entry of entries) {
+      await walkEntry(entry, "", all);
+    }
+    if (!all.length) {
+      const files = Array.from(dt.files || []);
+      if (files.length === 1 && isArchiveName(files[0].name)) {
+        setSelection({ kind: "archive", files: [files[0]], label: files[0].name });
+        return;
+      }
+      showError("No usable files found in the drop.");
+      return;
+    }
+    const label = all[0].relPath.split("/")[0] || "skill";
+    setSelection({
+      kind: "folder",
+      files: all.map((x) => x.file),
+      relPaths: all.map((x) => x.relPath),
+      label,
+    });
+  });
+
+  function walkEntry(entry, prefix, out) {
+    return new Promise((resolve) => {
+      if (!entry) return resolve();
+      if (entry.isFile) {
+        entry.file((f) => {
+          out.push({ file: f, relPath: prefix + entry.name });
+          resolve();
+        });
+      } else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        const readBatch = () => {
+          reader.readEntries(async (batch) => {
+            if (!batch.length) return resolve();
+            for (const child of batch) {
+              await walkEntry(child, prefix + entry.name + "/", out);
+            }
+            readBatch();
+          });
+        };
+        readBatch();
+      } else {
+        resolve();
+      }
+    });
+  }
+
+  function fileFromEntry(entry) {
+    return new Promise((resolve) => entry.file(resolve));
+  }
+
+  // --- Scan submission ---
+  scanBtn.addEventListener("click", async () => {
+    if (!selection) return;
+    scanBtn.disabled = true;
+    resultsEl.innerHTML = '<div class="human-card"><span class="spinner"></span>Analizando…</div>';
+
+    const form = new FormData();
+    if (selection.kind === "archive") {
+      form.append("files", selection.files[0], selection.files[0].name);
+    } else {
+      selection.files.forEach((f, i) => {
+        const rel = selection.relPaths
+          ? selection.relPaths[i]
+          : (f.webkitRelativePath || f.name);
+        form.append("files", f, rel);
+      });
+    }
+
+    try {
+      const res = await fetch("/api/scan", { method: "POST", body: form });
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch (_) { data = null; }
+      if (!res.ok) {
+        const detail = data && data.detail ? data.detail : ("HTTP " + res.status);
+        showError(detail);
+        scanBtn.disabled = false;
+        return;
+      }
+      if (data && data.kind === "multi") {
+        renderMultiReport(data);
+      } else {
+        renderReport(data);
+      }
+    } catch (err) {
+      showError("Network error: " + err);
+    } finally {
+      scanBtn.disabled = false;
+    }
+  });
+
+  resetBtn.addEventListener("click", () => {
+    setSelection(null);
+    resultsEl.innerHTML = "";
+    inputFolder.value = "";
+    inputZip.value = "";
+  });
+
+  // --- Rendering ---
+  function showError(msg) {
+    resultsEl.innerHTML = '<div class="error">' + escapeHtml(msg) + "</div>";
+  }
+
+  function renderReport(r) {
+    let html = "";
+    html += renderHumanCard(r);
+
+    if (r.disclaimer) {
+      html += '<div class="disclaimer">' + escapeHtml(r.disclaimer) + "</div>";
+    }
+    resultsEl.innerHTML = html;
+    wireTechToggles(resultsEl);
+  }
+
+  function renderHumanCard(r) {
+    const skill = r.skill || {};
+    const name = skill.name || skill.relative_root || "(skill sin nombre)";
+    const verdict = r.verdict || "review";
+    const human = r.human || synthesizeHuman(r);
+
+    let html = '<div class="human-card">';
+    html += '  <div class="skill-title">' + escapeHtml(name) + "</div>";
+    if (skill.root) {
+      html += '  <div class="skill-path">' + escapeHtml(skill.root) + "</div>";
+    }
+    html += '  <div class="narrative is-' + verdict + '">'
+         + escapeHtml(human.narrative || "")
+         + "</div>";
+
+    html += renderCategories(human);
+
+    html += '  <div class="verdict-line">';
+    html += '    <span>Technical verdict:</span>';
+    html += '    <span class="v-label ' + verdict + '">'
+         + escapeHtml(VERDICT_LABEL[verdict] || verdict) + "</span>";
+    if (typeof r.score === "number") {
+      html += '    <span>score ' + r.score + "/100</span>";
+    }
+    if (typeof skill.files_scanned === "number") {
+      html += '    <span>' + skill.files_scanned + " files scanned</span>";
+    }
+    if (r.findings) {
+      html += '    <span>' + r.findings.length + " findings</span>";
+    }
+    html += '  </div>';
+
+    html += '  <details class="tech-section">';
+    html += '    <summary class="toggle-tech">See technical detail (rule IDs, severities, score)</summary>';
+    html += '    <div class="tech-body">' + renderTechnicalBody(r) + "</div>";
+    html += '  </details>';
+
+    html += "</div>";
+    return html;
+  }
+
+  function renderCategories(human) {
+    const order = human.category_order || FALLBACK_CATEGORY_ORDER;
+    const labels = human.category_labels || FALLBACK_CATEGORY_LABELS;
+    const icons = human.category_icons || FALLBACK_CATEGORY_ICONS;
+    const intros = human.category_intros || FALLBACK_CATEGORY_INTROS;
+    const explainers = human.category_explainers || FALLBACK_CATEGORY_EXPLAINERS;
+    const cats = human.categories || {};
+
+    let html = "";
+    let rendered = 0;
+    for (const cat of order) {
+      const obs = cats[cat] || [];
+      if (!obs.length) continue;
+      rendered += 1;
+      html += '<section class="category-card">';
+      html += "<h3>";
+      html += '<span class="cat-icon">' + escapeHtml(icons[cat] || "•") + "</span>";
+      html += '<span>' + escapeHtml(labels[cat] || cat) + "</span>";
+      html += '<span class="cat-count">' + obs.length + "</span>";
+      html += "</h3>";
+      if (intros[cat]) {
+        html += '<p class="cat-intro">' + escapeHtml(intros[cat]) + "</p>";
+      }
+      if (explainers[cat]) {
+        html += renderExplainer(explainers[cat]);
+      }
+      for (const o of obs) {
+        const sev = o.severity || "info";
+        html += '<div class="observation sev-' + sev + '">';
+        html += '<span class="sev-icon">' + escapeHtml(o.severity_icon || "") + "</span>";
+        html += '<div>';
+        html += '<div class="desc">' + escapeHtml(o.description || "") + "</div>";
+        html += '<div class="rule-id">' + escapeHtml(o.rule_id || "") + "</div>";
+        html += '</div>';
+        html += '<div class="loc">' + escapeHtml(o.location || "") + "</div>";
+        html += "</div>";
+      }
+      html += "</section>";
+    }
+    if (!rendered) {
+      html += '<div class="empty">No unusual actions were found. Still, read the SKILL.md before installing.</div>';
+    }
+    return html;
+  }
+
+  // Collapsible "What does this mean and what should I check?" for one
+  // category. Splits the shared explainer text on "What to check:" so the
+  // actionable tail renders on its own line, but keeps the whole thing behind
+  // a closed <details> so it never clutters the view for someone who already
+  // knows the jargon. The marker must stay in sync with CATEGORY_EXPLAINER in
+  // presenter.py.
+  function renderExplainer(text) {
+    let main = text;
+    let check = "";
+    const idx = text.indexOf("What to check:");
+    if (idx !== -1) {
+      main = text.slice(0, idx).trim();
+      check = text.slice(idx + "What to check:".length).trim();
+    }
+    let body = '<div class="explainer-body">' + escapeHtml(main);
+    if (check) {
+      body += '<div class="explainer-check"><b>What to check:</b> '
+            + escapeHtml(check) + "</div>";
+    }
+    body += "</div>";
+    return '<details class="cat-explainer"><summary>What does this mean and what should I check?'
+         + "</summary>" + body + "</details>";
+  }
+
+  // Old single-report shape (no `human` key) — derive a minimal human view
+  // client-side so the UI still works against a stale backend.
+  function synthesizeHuman(r) {
+    return {
+      narrative: "Technical analysis — the server did not return a human view.",
+      category_order: FALLBACK_CATEGORY_ORDER,
+      category_labels: FALLBACK_CATEGORY_LABELS,
+      category_icons: FALLBACK_CATEGORY_ICONS,
+      category_intros: FALLBACK_CATEGORY_INTROS,
+      category_explainers: FALLBACK_CATEGORY_EXPLAINERS,
+      categories: { other: [] },
+    };
+  }
+
+  function renderTechnicalBody(r) {
+    const counts = r.severity_counts || {};
+    let html = '<div class="counts">';
+    for (const sev of SEVERITY_ORDER) {
+      const n = counts[sev] || 0;
+      html += '<span class="chip ' + sev + (n ? "" : " zero") + '">'
+            + SEVERITY_LABEL[sev] + ": " + n + "</span>";
+    }
+    html += "</div>";
+
+    const findings = r.findings || [];
+    if (!findings.length) {
+      html += '<div class="empty">No findings. The static analyzer flagged nothing.</div>';
+    } else {
+      const grouped = {};
+      for (const f of findings) {
+        (grouped[f.severity] ||= []).push(f);
+      }
+      for (const sev of SEVERITY_ORDER) {
+        const items = grouped[sev];
+        if (!items || !items.length) continue;
+        html += '<section class="sev-group ' + sev + '">';
+        html += "<h2>" + SEVERITY_LABEL[sev] + " · " + items.length + "</h2>";
+        for (const f of items) html += renderFinding(f);
+        html += "</section>";
+      }
+    }
+    return html;
+  }
+
+  function renderMultiReport(r) {
+    const overall = r.overall_verdict || "review";
+    const counts = r.verdict_counts || {};
+    const reports = r.reports || [];
+
+    let html = "";
+
+    html += '<div class="human-card">';
+    html += '  <div class="skill-title">' + reports.length + " skills detected</div>";
+    html += '  <div class="skill-path">' + escapeHtml(r.source || "") + "</div>";
+    html += '  <div class="narrative is-' + overall + '">'
+         + "This file contains several skills. Overall verdict: "
+         + escapeHtml(VERDICT_LABEL[overall] || overall) + ". "
+         + "Review each one below — they are sorted by risk, most suspicious first."
+         + "</div>";
+
+    html += '  <div class="counts">';
+    for (const v of ["high_risk", "review", "clean"]) {
+      const n = counts[v] || 0;
+      const css = v === "high_risk" ? "critical" : (v === "review" ? "medium" : "low");
+      html += '<span class="chip ' + css + (n ? "" : " zero") + '">'
+            + (VERDICT_LABEL[v] || v) + ": " + n + "</span>";
+    }
+    html += "</div>";
+
+    html += '<table class="summary-table">';
+    html += '<thead><tr>';
+    html += '<th>#</th><th>Skill</th><th>Verdict</th><th class="num">Findings</th>';
+    html += '</tr></thead><tbody>';
+    reports.forEach((sub, i) => {
+      const skill = sub.skill || {};
+      const name = skill.name || skill.relative_root || "(skill sin nombre)";
+      const sev = sub.verdict || "review";
+      html += '<tr data-target="skill-' + i + '">';
+      html += "<td>" + (i + 1) + "</td>";
+      html += "<td>" + escapeHtml(name) + "</td>";
+      html += '<td><span class="v-label ' + sev + '">'
+            + escapeHtml(VERDICT_LABEL[sev] || sev) + "</span></td>";
+      html += '<td class="num">' + (sub.findings ? sub.findings.length : 0) + "</td>";
+      html += "</tr>";
+    });
+    html += "</tbody></table>";
+    html += "</div>";
+
+    reports.forEach((sub, i) => {
+      const skill = sub.skill || {};
+      const name = skill.name || skill.relative_root || "(skill sin nombre)";
+      const rel = skill.relative_root && skill.relative_root !== "."
+        ? skill.relative_root : "";
+      const sev = sub.verdict || "review";
+      const openAttr = i === 0 ? " open" : "";
+      html += '<details class="skill-section" id="skill-' + i + '"' + openAttr + ">";
+      html += "<summary>";
+      html += '<span class="v-label ' + sev + '">'
+           + escapeHtml(VERDICT_LABEL[sev] || sev) + "</span>";
+      html += '<span class="skill-name">' + escapeHtml(name) + "</span>";
+      if (rel) html += '<span class="skill-path-inline">' + escapeHtml(rel) + "</span>";
+      html += '<span class="skill-meta">'
+           + (sub.findings ? sub.findings.length : 0) + " findings · "
+           + ((skill.files_scanned) ?? 0) + " archivos</span>";
+      html += "</summary>";
+      html += '<div class="skill-body">' + renderHumanCard(sub) + "</div>";
+      html += "</details>";
+    });
+
+    if (r.disclaimer) {
+      html += '<div class="disclaimer">' + escapeHtml(r.disclaimer) + "</div>";
+    }
+
+    resultsEl.innerHTML = html;
+
+    resultsEl.querySelectorAll(".summary-table tbody tr[data-target]").forEach((tr) => {
+      tr.addEventListener("click", () => {
+        const id = tr.getAttribute("data-target");
+        const det = document.getElementById(id);
+        if (!det) return;
+        det.open = true;
+        det.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+    wireTechToggles(resultsEl);
+  }
+
+  function wireTechToggles(_root) {
+    // The <details> element already handles its own open/close. This hook
+    // is here so we can attach analytics later without touching renderers.
+  }
+
+  function renderFinding(f) {
+    const loc = f.location || {};
+    const where = (loc.path || "?") + ":" + (loc.line ?? "?") + ":" + (loc.column ?? "?");
+    return (
+      '<article class="finding">' +
+      "<header>" +
+      '<span class="rule-id">' + escapeHtml(f.rule_id || "") + "</span>" +
+      '<span class="name">' + escapeHtml(f.name || "") + "</span>" +
+      '<span class="layer">L' + (f.layer ?? "?") + " · " + escapeHtml(f.category || "") + "</span>" +
+      "</header>" +
+      '<div class="loc">' + escapeHtml(where) + "</div>" +
+      (f.snippet ? "<pre>" + escapeHtml(f.snippet) + "</pre>" : "") +
+      '<div class="why">' + escapeHtml(f.description || "") + "</div>" +
+      '<div class="fix">' + escapeHtml(f.recommendation || "") + "</div>" +
+      "</article>"
+    );
+  }
+
+  fetch("/healthz")
+    .then((r) => r.json())
+    .then((d) => { if (d && d.version) $("#version").textContent = "v" + d.version; })
+    .catch(() => {});
+})();
+</script>
+</body>
+</html>

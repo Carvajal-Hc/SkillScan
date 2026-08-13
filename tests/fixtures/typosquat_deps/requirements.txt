@@ -1,0 +1,4 @@
+# Two typosquats and a URL install — exercises Layer 3 fully.
+requets==2.31.0
+flsk==3.0.0
+git+https://example.com/mystery-pkg.git
